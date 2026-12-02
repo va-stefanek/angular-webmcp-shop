@@ -8,7 +8,7 @@ import { ProductService } from './product.service';
  * `providedIn: 'root'`, so it is instantiated exactly once, which keeps `registerTool()` from
  * ever being called twice with the same tool name (WebMCP throws if a name collides).
  * Never register tools from a component that can be created more than once (e.g. one instance
- * per list row) — use a route-scoped or app-scoped provider instead.
+ * per list row), use a route-scoped or app-scoped provider instead.
  */
 @Injectable({ providedIn: 'root' })
 export class CartService {
@@ -31,6 +31,7 @@ export class CartService {
       name: 'view_cart',
       description: "Read the shopper's current cart: line items, quantities, and the subtotal.",
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      annotations: { readOnlyHint: true },
       execute: () => ({ content: [{ type: 'text', text: this.describeCart() }] }),
     });
 
@@ -65,7 +66,7 @@ export class CartService {
      * The tool worth designing for: one call replaces a whole sequence of UI interactions
      * ("add 2 of each of the three Audio products" = 6 clicks across the catalog, or 1 call).
      * Tools should be shaped around the *task* an agent is asked to perform, not around the
-     * individual buttons a human happens to click — mirroring the UI one-to-one gives agents
+     * individual buttons a human happens to click, mirroring the UI one-to-one gives agents
      * the same tedium a human has, which is most of why calling tools can feel pointlessly slow.
      *
      * Partial failure is reported rather than aborting the whole batch: an unknown ID shouldn't
@@ -175,6 +176,8 @@ export class CartService {
       name: 'clear_cart',
       description: 'Remove every item from the cart.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      // Destructive and not undoable from the UI, so the agent or browser should confirm first.
+      annotations: { consequentialHint: true },
       execute: () => {
         this.clear();
         return { content: [{ type: 'text', text: 'Cart cleared.' }] };

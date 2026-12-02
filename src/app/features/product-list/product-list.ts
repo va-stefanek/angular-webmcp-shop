@@ -13,7 +13,7 @@ export class ProductList {
   private readonly cartService = inject(CartService);
 
   readonly categories = this.productService.categories;
-  // Reading the same signals the `search_products` tool writes to — see ProductService — is what
+  // Reading the same signals the `search_products` tool writes to, see ProductService, is what
   // makes a tool call visibly move these controls instead of only returning text to the agent.
   readonly query = this.productService.filterQuery;
   readonly activeCategory = this.productService.filterCategory;

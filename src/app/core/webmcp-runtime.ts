@@ -1,22 +1,21 @@
-import { initializeWebMCPPolyfill } from '@mcp-b/webmcp-polyfill';
+import { installWebMCP } from '@w3c/webmcp-polyfill';
 
 /**
  * Angular's `provideExperimentalWebMcpTools` / `declareExperimentalWebMcpTool` only ever
- * call into `document.modelContext` (falling back to the deprecated `navigator.modelContext`) —
- * they never create that object themselves. As of today only Chrome/Edge Canary behind the
- * `chrome://flags/#enable-webmcp-testing` flag implement it natively, so without a runtime here
- * every `registerTool()` call in this app would silently no-op.
+ * call into `document.modelContext` (falling back to the deprecated `navigator.modelContext`).
+ * They never create that object themselves. Native support is still limited to Chrome/Edge
+ * (origin trial, or `chrome://flags/#enable-webmcp-testing` locally), so without a runtime here
+ * every `registerTool()` call in this app would silently do nothing.
  *
- * This installs the community polyfill so the demo's tools work in any modern browser. Once
- * `document.modelContext` ships natively, `initializeWebMCPPolyfill` detects it and returns
- * immediately, so this stays safe to keep even after native support lands.
+ * `@w3c/webmcp-polyfill` is the Community Group's own polyfill of the draft. It does nothing
+ * when `document.modelContext` already exists, so it is safe to keep once native support lands.
  *
- * Must run before `bootstrapApplication` — tool registration happens in constructors and
- * `provideEnvironmentInitializer` callbacks during bootstrap, so the runtime has to already exist.
+ * Must run before `bootstrapApplication`: tool registration happens in constructors and
+ * environment initializers during bootstrap, so the runtime has to exist already.
  */
 export function initWebMcpRuntime(): void {
   if (typeof window === 'undefined') {
-    return; // SSR / prerender: no DOM, nothing to polyfill.
+    return; // SSR / prerender: no DOM, nothing to install.
   }
-  initializeWebMCPPolyfill();
+  installWebMCP();
 }
