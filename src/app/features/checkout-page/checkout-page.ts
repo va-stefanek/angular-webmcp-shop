@@ -29,7 +29,7 @@ export class CheckoutPage {
    * `provideExperimentalWebMcpForms()` (see app.config.ts) plus `experimentalWebMcpTool` below is
    * the fourth WebMCP registration pattern in this app: Angular derives a JSON Schema straight
    * from these validators (required/email/minLength) and registers a `submit_checkout` tool that
-   * fills every field and submits the form exactly as this page's own submit button does — no
+   * fills every field and submits the form exactly as this page's own submit button does, no
    * separate tool-definition code to keep in sync with the form.
    */
   readonly checkoutForm = form(
@@ -49,10 +49,13 @@ export class CheckoutPage {
         description:
           "Fill in the shopper's shipping details (full name, email, address, city, postal code) " +
           'and place the order for everything currently in the cart.',
+        // Placing an order is a real-world action. This lets the agent or browser ask the
+        // shopper to confirm before the tool runs.
+        annotations: { consequentialHint: true },
       },
       submission: {
         // `form()` registers this tool as soon as the component is created, regardless of
-        // whether the empty-cart branch in the template is showing — guard here too, or an
+        // whether the empty-cart branch in the template is showing, guard here too, or an
         // agent could "place a $0.00 order" by calling submit_checkout on an empty cart.
         action: async () => {
           if (!this.hasItems()) return;

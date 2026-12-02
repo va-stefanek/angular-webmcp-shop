@@ -3,21 +3,21 @@
     <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center">
       <p class="text-4xl">🎉</p>
       <h1 class="mt-2 text-xl font-semibold text-slate-900">Order placed!</h1>
-      <p class="mt-1 text-slate-600">Thanks — your ${{ orderTotal().toFixed(2) }} order is on its way.</p>
+      <p class="mt-1 text-slate-600">Thanks, your ${{ orderTotal().toFixed(2) }} order is on its way.</p>
       <a routerLink="/" class="mt-6 inline-block rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">
         Continue shopping
       </a>
     </div>
   } @else if (!hasItems()) {
     <div class="rounded-2xl border border-dashed border-slate-300 py-16 text-center text-slate-500">
-      <p>Your cart is empty — nothing to check out.</p>
+      <p>Your cart is empty, nothing to check out.</p>
       <a routerLink="/" class="mt-2 inline-block text-brand-600 hover:underline">Browse the catalog</a>
     </div>
   } @else {
     <h1 class="text-2xl font-semibold text-slate-900">Checkout</h1>
     <p class="mt-1 text-sm text-slate-500">
       This form's JSON Schema is inferred from its validators. An AI agent can fill and submit it in one call
-      via the <code>submit_checkout</code> WebMCP tool — try inspecting it in the Agent Console below.
+      via the <code>submit_checkout</code> WebMCP tool, try inspecting it in the Agent Console below.
     </p>
 
     <form [formRoot]="checkoutForm" class="mt-6 space-y-4">

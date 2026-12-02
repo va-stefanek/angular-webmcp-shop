@@ -1,18 +1,16 @@
 import { JsonPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import type { ChromeModelContext, RegisteredTool } from '@mcp-b/webmcp-types';
+
+type RegisteredTool = WebMCP.RegisteredTool;
 
 /**
- * A human-operable stand-in for an AI agent. Real agents call `getTools()` / `registerTool()`
- * exactly like this, either natively (Chrome/Edge behind the WebMCP flag or origin trial) or
- * through a browser extension that bridges the page to an MCP client. This panel exists purely
- * so you can see, in this demo, that the tools registered across the app (bootstrap-level,
- * service-level, route-level, and Signal Forms) are real and callable — without needing either
- * of those.
+ * A human-operable stand-in for an AI agent. It calls `getTools()` and `executeTool()` on
+ * `document.modelContext`, the same two calls a browser agent makes, so you can see that the
+ * tools registered across the app (bootstrap-level, service-level, route-level and Signal Forms)
+ * are real and callable, and watch the app state change when you run one.
  *
- * `executeTool` itself is a non-standard convenience the polyfill added for exactly this kind of
- * in-page testing; it isn't part of the WebMCP spec, which assumes the *browser*, not the page,
- * drives execution. That's why it's typed via `ChromeModelContext` and feature-detected.
+ * `executeTool()` is part of Chrome's implementation and of the W3C polyfill. Arguments are
+ * passed as an object: JSON string arguments are deprecated since Chrome 155.
  */
 @Component({
   selector: 'app-agent-console',
@@ -24,7 +22,7 @@ export class AgentConsole {
   private rawTools = new Map<string, RegisteredTool>();
 
   readonly supported = !!this.modelContext;
-  readonly canExecute = !!this.modelContext?.executeTool;
+  readonly canExecute = typeof this.modelContext?.executeTool === 'function';
 
   readonly open = signal(false);
   readonly tools = signal<RegisteredTool[]>([]);
@@ -39,13 +37,10 @@ export class AgentConsole {
 
   constructor() {
     void this.refresh();
-    // Not every runtime that exposes `modelContext` fully implements EventTarget on it yet
-    // (seen with Chrome's early native implementation, inspected via the Application > WebMCP
-    // devtools panel) — feature-detect rather than assume `addEventListener` exists.
     if (typeof this.modelContext?.addEventListener === 'function') {
       const handler = () => void this.refresh();
       this.modelContext.addEventListener('toolchange', handler);
-      inject(DestroyRef).onDestroy(() => this.modelContext?.removeEventListener?.('toolchange', handler));
+      inject(DestroyRef).onDestroy(() => this.modelContext?.removeEventListener('toolchange', handler));
     }
   }
 
@@ -67,7 +62,8 @@ export class AgentConsole {
     this.running.set(true);
     this.output.set(null);
     try {
-      const resultJson = await this.modelContext.executeTool(rawTool, this.argsJson() || '{}');
+      const args = JSON.parse(this.argsJson() || '{}');
+      const resultJson = await this.modelContext.executeTool(rawTool, args);
       const parsed = resultJson ? JSON.parse(resultJson) : null;
       this.outputIsError.set(!!parsed?.isError);
       this.output.set(JSON.stringify(parsed, null, 2));
@@ -92,16 +88,14 @@ export class AgentConsole {
   }
 }
 
-function getModelContext(): ChromeModelContext | undefined {
+function getModelContext(): WebMCP.ModelContext | undefined {
   if (typeof document === 'undefined') return undefined;
-  return (document.modelContext ?? navigator.modelContext) as ChromeModelContext | undefined;
+  return document.modelContext;
 }
 
 /**
- * `RegisteredTool.inputSchema` is typed as `InputSchema | string` because different WebMCP
- * runtimes disagree on the wire format today: this polyfill version still JSON-stringifies it
- * (matching Chrome's pre-webmcp#241 behavior), while newer/native implementations return a
- * parsed object directly. Always branch on `typeof` rather than assuming either shape.
+ * Current runtimes return `inputSchema` as a parsed object, but older Chrome builds returned a
+ * JSON string. Branching on `typeof` keeps the console working on both.
  */
 function parseInputSchema(inputSchema: unknown): Record<string, unknown> | undefined {
   if (typeof inputSchema === 'string') {

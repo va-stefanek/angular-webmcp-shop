@@ -5,6 +5,11 @@
         <span>🛍️</span>
         <span>Mateusz Goods</span>
       </a>
+      @if (agentActivity.lastTool(); as toolName) {
+        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900">
+          🤖 Agent called <code>{{ toolName }}</code>
+        </span>
+      }
       <a routerLink="/cart" class="relative flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-brand-600">
         🛒 Cart
         @if (cartService.itemCount(); as count) {
